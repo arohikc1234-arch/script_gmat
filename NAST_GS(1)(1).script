@@ -1,0 +1,59 @@
+Create Spacecraft DefaultSC;
+DefaultSC.DateFormat = UTCGregorian;
+DefaultSC.Epoch = '13 Dec 2026 11:59:28.000';   % CHECK: date your orbit values apply to
+DefaultSC.CoordinateSystem = EarthMJ2000Eq;
+DefaultSC.DisplayStateType = Keplerian;
+DefaultSC.SMA = 7191.938817629017;
+DefaultSC.ECC = 0.02454974900598173;
+DefaultSC.INC = 96.85008005658096;
+DefaultSC.RAAN = 306.6148021947984;
+DefaultSC.AOP = 314.1905515359928;
+DefaultSC.TA = 99.8877493320481;
+DefaultSC.DryMass = 1.5;
+DefaultSC.Cd = 2.2;
+DefaultSC.Cr = 1.8;
+DefaultSC.DragArea = 0.01;
+DefaultSC.SRPArea = 0.01;
+
+Create GroundStation GroundStation1;
+GroundStation1.CentralBody = Earth;
+GroundStation1.StateType = Spherical;
+GroundStation1.HorizonReference = Ellipsoid;
+GroundStation1.Location1 = 27.656;    % NAST Khumaltar latitude (approx., verify by GPS)
+GroundStation1.Location2 = 85.327;    % longitude
+GroundStation1.Location3 = 1.33;      % altitude in km
+GroundStation1.MinimumElevationAngle = 7;
+
+Create ForceModel FM;
+FM.CentralBody = Earth;
+FM.PrimaryBodies = {Earth};
+FM.GravityField.Earth.PotentialFile = 'JGM2.cof';
+FM.GravityField.Earth.Degree = 4;
+FM.GravityField.Earth.Order = 4;
+FM.Drag.AtmosphereModel = MSISE90;
+FM.SRP = On;
+
+Create Propagator DefaultProp;
+DefaultProp.FM = FM;
+DefaultProp.Type = RungeKutta89;
+DefaultProp.InitialStepSize = 10;
+DefaultProp.MaxStep = 10;             % one report line at least every 10 s
+
+Create CoordinateSystem NP_NAST;
+NP_NAST.Origin = GroundStation1;
+NP_NAST.Axes = Topocentric;           % X = south, Y = east, Z = up
+
+Create ContactLocator ContactLocator1;
+ContactLocator1.Target = DefaultSC;
+ContactLocator1.Observers = {GroundStation1};
+ContactLocator1.OccultingBodies = {Earth};
+ContactLocator1.Filename = 'ContactLocator1.txt';
+ContactLocator1.StepSize = 10;
+
+Create ReportFile Link_ReportFile1;
+Link_ReportFile1.Filename = 'Link_ReportFile1.txt';
+Link_ReportFile1.Precision = 16;
+Link_ReportFile1.Add = {DefaultSC.UTCGregorian, DefaultSC.NP_NAST.X, DefaultSC.NP_NAST.Y, DefaultSC.NP_NAST.Z};
+
+BeginMissionSequence;
+Propagate DefaultProp(DefaultSC) {DefaultSC.ElapsedDays = 60};
